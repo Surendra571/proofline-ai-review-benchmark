@@ -151,6 +151,29 @@ def create_attempt(
         )
 
 
+def start_attempt(
+    db: sqlite3.Connection,
+    attempt_id: str,
+    started_at: str,
+) -> None:
+    """Mark a pending review attempt as running."""
+
+    with db:
+        cursor = db.execute(
+            """
+            UPDATE review_attempts
+            SET status = 'running',
+                started_at = ?
+            WHERE attempt_id = ?
+              AND status = 'pending'
+            """,
+            (started_at, attempt_id),
+        )
+
+        if cursor.rowcount != 1:
+            raise ValueError("Attempt does not exist or is not pending")
+
+
 def complete_attempt(
     db: sqlite3.Connection,
     attempt_id: str,
