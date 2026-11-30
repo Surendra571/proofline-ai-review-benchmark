@@ -104,6 +104,7 @@ class ReviewInput:
     base_commit: str
     head_commit: str
     context_label: str
+    evidence: str | None = None
 
 
 @dataclass
