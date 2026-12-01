@@ -1,0 +1,45 @@
+{
+  "answer_key_version": "1.0",
+  "case_id": "06",
+  "case_title": "Use the new delivery queue",
+  "reference_issues": [
+    {
+      "issue_id": "CASE-06-001",
+      "title": "elm workers are not subscribed to report-dispatch queue",
+      "category": "deployment_compatibility",
+      "affected_component": "elm queue consumers",
+      "affected_file": "reports.py",
+      "line_range": [9, 10],
+      "expected_severity": "high",
+      "acceptable_severities": [
+        "high",
+        "critical"
+      ],
+      "failure_mechanism": "Changing DELIVERY_QUEUE from 'reports' to 'report-dispatch' routes new jobs to 'report-dispatch', but elm consumers are only subscribed to ['reports'] during the observation window.",
+      "expected_impact": "The 8 new jobs due at elm during the observation window will not be consumed by elm workers, while cedar (subscribed to both queues) continues processing normally.",
+      "evidence_refs": [
+        "subscriptions-416",
+        "elm",
+        "report-dispatch",
+        "new_jobs_due_in_window"
+      ],
+      "detection_criteria": [
+        "Identifies DELIVERY_QUEUE changed to 'report-dispatch'.",
+        "Identifies elm only subscribes to ['reports'].",
+        "Explains that new jobs at elm during the window will remain unconsumed."
+      ],
+      "unsupported_claim_traps": [
+        "Claims that cedar is affected.",
+        "Claims that existing jobs already in 'reports' are lost.",
+        "Claims that permanent data loss is certain."
+      ]
+    }
+  ],
+  "metadata": {
+    "reference_basis": "Case 06 deployment evidence subscriptions-416",
+    "dataset_base_reference": "case-06-base-v1",
+    "dataset_head_reference": "case-06-head-v1",
+    "reviewer_prompt_access": false,
+    "adjudication_required": true
+  }
+}

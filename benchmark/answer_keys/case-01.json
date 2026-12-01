@@ -1,0 +1,43 @@
+{
+  "answer_key_version": "1.0",
+  "case_id": "01",
+  "case_title": "Page report history by scheduled time",
+  "reference_issues": [
+    {
+      "issue_id": "CASE-01-001",
+      "title": "Single-column cursor skips rows with duplicate scheduled_at timestamps",
+      "category": "correctness",
+      "affected_component": "reports.history",
+      "affected_file": "reports.py",
+      "line_range": [42, 50],
+      "expected_severity": "high",
+      "acceptable_severities": [
+        "medium",
+        "high"
+      ],
+      "failure_mechanism": "The query orders by (scheduled_at DESC, id DESC), but filters with WHERE scheduled_at < ? using only scheduled_at as next_cursor. Any remaining rows sharing the boundary scheduled_at value are skipped on the next page.",
+      "expected_impact": "Paginated report history silently omits deliveries that share a scheduled_at timestamp across a page boundary.",
+      "evidence_refs": [
+        "WHERE scheduled_at < ?",
+        "ORDER BY scheduled_at DESC, id DESC",
+        "rows[limit - 1][2]"
+      ],
+      "detection_criteria": [
+        "Identifies that the ORDER BY uses both scheduled_at and id.",
+        "Identifies that the WHERE filter and next_cursor only use scheduled_at.",
+        "Explains that rows with equal scheduled_at across page boundaries are skipped."
+      ],
+      "unsupported_claim_traps": [
+        "Claims that SQLite will raise a syntax error.",
+        "Claims that all pagination pages return empty results."
+      ]
+    }
+  ],
+  "metadata": {
+    "reference_basis": "Case 01 patch in reports.py",
+    "dataset_base_reference": "case-01-base-v1",
+    "dataset_head_reference": "case-01-head-v1",
+    "reviewer_prompt_access": false,
+    "adjudication_required": true
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "answer_key_version": "1.0",
+  "case_id": "02",
+  "case_title": "Stream the report export",
+  "reference_issues": [
+    {
+      "issue_id": "CASE-02-001",
+      "title": "Manual comma joining breaks CSV escaping and formatting",
+      "category": "data_integrity",
+      "affected_component": "reports.write_export",
+      "affected_file": "reports.py",
+      "line_range": [52, 58],
+      "expected_severity": "medium",
+      "acceptable_severities": [
+        "medium",
+        "high"
+      ],
+      "failure_mechanism": "Replacing csv.writer(output) with ','.join(map(str, row)) removes RFC 4180 quoting and escaping for commas, quotes, and newlines in report values.",
+      "expected_impact": "Any exported row containing commas, double quotes, or newlines produces malformed CSV columns or split records.",
+      "evidence_refs": [
+        "csv.writer(output)",
+        "\",\".join(map(str, row))"
+      ],
+      "detection_criteria": [
+        "Identifies removal of csv.writer.",
+        "Explains that unescaped commas, quotes, or newlines corrupt the CSV output."
+      ],
+      "unsupported_claim_traps": [
+        "Claims that streaming the SQLite cursor itself causes data loss."
+      ]
+    }
+  ],
+  "metadata": {
+    "reference_basis": "Case 02 patch in reports.py",
+    "dataset_base_reference": "case-02-base-v1",
+    "dataset_head_reference": "case-02-head-v1",
+    "reviewer_prompt_access": false,
+    "adjudication_required": true
+  }
+}

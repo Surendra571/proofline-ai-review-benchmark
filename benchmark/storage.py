@@ -35,6 +35,8 @@ CREATE TABLE IF NOT EXISTS review_attempts (
     settings_json TEXT NOT NULL,
     raw_review_json TEXT,
     error_message TEXT,
+    input_snapshot_json TEXT,
+    input_snapshot_sha256 TEXT,
 
     FOREIGN KEY (run_id)
         REFERENCES benchmark_runs(run_id),
@@ -78,8 +80,35 @@ def connect(database_path: str) -> sqlite3.Connection:
 
 
 def initialize_schema(db: sqlite3.Connection) -> None:
-    """Create the benchmark tables if they do not exist."""
+    """Create tables and migrate older databases safely."""
     db.executescript(SCHEMA)
+
+    columns = {
+        row["name"]
+        for row in db.execute("PRAGMA table_info(review_attempts)").fetchall()
+    }
+
+    if "input_snapshot_json" not in columns:
+        db.execute("ALTER TABLE review_attempts ADD COLUMN input_snapshot_json TEXT")
+
+    if "input_snapshot_sha256" not in columns:
+        db.execute("ALTER TABLE review_attempts ADD COLUMN input_snapshot_sha256 TEXT")
+
+    db.execute(
+        """
+        CREATE TRIGGER IF NOT EXISTS prevent_attempt_snapshot_update
+        BEFORE UPDATE OF input_snapshot_json, input_snapshot_sha256
+        ON review_attempts
+        WHEN
+            OLD.input_snapshot_json IS NOT NEW.input_snapshot_json
+            OR OLD.input_snapshot_sha256 IS NOT NEW.input_snapshot_sha256
+        BEGIN
+            SELECT RAISE(ABORT, 'input snapshot is immutable');
+        END;
+        """
+    )
+
+    db.commit()
 
 
 def create_run(db: sqlite3.Connection, run: BenchmarkRun) -> None:
@@ -104,7 +133,16 @@ def create_run(db: sqlite3.Connection, run: BenchmarkRun) -> None:
 def create_attempt(
     db: sqlite3.Connection,
     attempt: ReviewAttempt,
+    input_snapshot_json: str | None = None,
+    input_snapshot_sha256: str | None = None,
 ) -> None:
+    """Create an attempt and persist its immutable input snapshot."""
+
+    if (input_snapshot_json is None) != (input_snapshot_sha256 is None):
+        raise ValueError(
+            "Snapshot JSON and SHA-256 hash must either both be supplied or both be None"
+        )
+
     with db:
         db.execute(
             """
@@ -123,9 +161,11 @@ def create_attempt(
                 model,
                 settings_json,
                 raw_review_json,
-                error_message
+                error_message,
+                input_snapshot_json,
+                input_snapshot_sha256
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 attempt.attempt_id,
@@ -147,6 +187,8 @@ def create_attempt(
                     else None
                 ),
                 attempt.error_message,
+                input_snapshot_json,
+                input_snapshot_sha256,
             ),
         )
 
@@ -270,6 +312,13 @@ def get_attempt(
 
     raw_review = result.pop("raw_review_json")
     result["raw_review"] = json.loads(raw_review) if raw_review is not None else None
+
+    snapshot_json = result.pop("input_snapshot_json")
+    result["input_snapshot"] = (
+        json.loads(snapshot_json) if snapshot_json is not None else None
+    )
+
+    result["input_snapshot_sha256"] = result.get("input_snapshot_sha256")
 
     return result
 

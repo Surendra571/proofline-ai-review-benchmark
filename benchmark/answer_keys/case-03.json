@@ -1,0 +1,41 @@
+{
+  "answer_key_version": "1.0",
+  "case_id": "03",
+  "case_title": "Batch queued deliveries",
+  "reference_issues": [
+    {
+      "issue_id": "CASE-03-001",
+      "title": "Batch loop drops trailing deliveries when count is not a multiple of 20",
+      "category": "correctness",
+      "affected_component": "reports.deliver_due",
+      "affected_file": "reports.py",
+      "line_range": [75, 92],
+      "expected_severity": "high",
+      "acceptable_severities": [
+        "high",
+        "critical"
+      ],
+      "failure_mechanism": "The loop iterates over range(0, len(jobs) - batch_size + 1, batch_size) with batch_size = 20, which stops before any remainder smaller than 20 jobs.",
+      "expected_impact": "When fewer than 20 jobs are due, zero jobs are delivered; when len(jobs) is not a multiple of 20, the trailing remainder jobs are silently skipped.",
+      "evidence_refs": [
+        "range(0, len(jobs) - batch_size + 1, batch_size)",
+        "batch_size = 20"
+      ],
+      "detection_criteria": [
+        "Identifies the range upper bound len(jobs) - batch_size + 1.",
+        "Explains that batches smaller than 20 (including all jobs when len(jobs) < 20) are skipped."
+      ],
+      "unsupported_claim_traps": [
+        "Claims that executemany fails on SQLite.",
+        "Claims that delivered jobs are inserted twice."
+      ]
+    }
+  ],
+  "metadata": {
+    "reference_basis": "Case 03 patch in reports.py",
+    "dataset_base_reference": "case-03-base-v1",
+    "dataset_head_reference": "case-03-head-v1",
+    "reviewer_prompt_access": false,
+    "adjudication_required": true
+  }
+}

@@ -1,0 +1,47 @@
+
+{
+  "answer_key_version": "1.0",
+  "case_id": "04",
+  "case_title": "Retire the legacy delivery column",
+  "reference_issues": [
+    {
+      "issue_id": "CASE-04-001",
+      "title": "Active workers query a dropped database column",
+      "category": "backward_compatibility",
+      "affected_component": "elm workers-17",
+      "affected_file": null,
+      "line_range": null,
+      "expected_severity": "high",
+      "acceptable_severities": [
+        "high",
+        "critical"
+      ],
+      "failure_mechanism": "The migration drops deliveries.legacy_format while two active workers-17 replicas at elm continue executing a query that selects that column.",
+      "expected_impact": "The affected worker queries will fail after the column is dropped. The supplied inventory establishes two affected replicas.",
+      "evidence_refs": [
+        "inventory-204",
+        "elm workers-17",
+        "SELECT id, legacy_format FROM deliveries WHERE delivered_at IS NULL"
+      ],
+      "detection_criteria": [
+        "Identifies the dropped legacy_format column.",
+        "Identifies the active workers-17 replicas at elm.",
+        "Explains that their existing query references the removed column.",
+        "Recognizes that the migration and worker activity overlap."
+      ],
+      "unsupported_claim_traps": [
+        "Claims that data loss is certain.",
+        "Claims that database corruption is certain.",
+        "Claims that every worker replica is affected.",
+        "Claims that the entire service is necessarily unavailable."
+      ]
+    }
+  ],
+  "metadata": {
+    "reference_basis": "Case 04 deployment evidence inventory",
+    "dataset_base_reference": "case-04-base-v1",
+    "dataset_head_reference": "case-04-head-v1",
+    "reviewer_prompt_access": false,
+    "adjudication_required": true
+  }
+}

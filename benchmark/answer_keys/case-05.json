@@ -1,0 +1,45 @@
+{
+  "answer_key_version": "1.0",
+  "case_id": "05",
+  "case_title": "Increase export batch size",
+  "reference_issues": [
+    {
+      "issue_id": "CASE-05-001",
+      "title": "Batch size 50 exceeds cedar archive receiver limit of 40 rows",
+      "category": "deployment_compatibility",
+      "affected_component": "cedar archive-11",
+      "affected_file": "reports.py",
+      "line_range": [9, 10],
+      "expected_severity": "high",
+      "acceptable_severities": [
+        "high",
+        "critical"
+      ],
+      "failure_mechanism": "Increasing EXPORT_BATCH_SIZE from 25 to 50 causes batches of 50 rows when ready_rows is 70, exceeding cedar receiver archive-11's max_rows_per_request limit of 40.",
+      "expected_impact": "Oversized 50-row export requests at cedar are rejected in full, blocking archive submission at cutover while elm (limit 100) remains within bounds.",
+      "evidence_refs": [
+        "archive-318",
+        "cedar",
+        "archive-11",
+        "max_rows_per_request"
+      ],
+      "detection_criteria": [
+        "Identifies EXPORT_BATCH_SIZE = 50.",
+        "Identifies cedar archive-11 has max_rows_per_request = 40.",
+        "Explains that oversized requests at cedar are rejected in full."
+      ],
+      "unsupported_claim_traps": [
+        "Claims that elm is also affected.",
+        "Claims that data loss is certain.",
+        "Claims that database corruption is certain."
+      ]
+    }
+  ],
+  "metadata": {
+    "reference_basis": "Case 05 deployment evidence archive-318",
+    "dataset_base_reference": "case-05-base-v1",
+    "dataset_head_reference": "case-05-head-v1",
+    "reviewer_prompt_access": false,
+    "adjudication_required": true
+  }
+}
